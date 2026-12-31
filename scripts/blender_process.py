@@ -45,6 +45,7 @@ Exit code is non-zero if any selected asset failed; other assets still run.
 import json
 import math
 import os
+import re
 import sys
 import traceback
 
@@ -185,8 +186,10 @@ def clear_scene():
     for img in list(bpy.data.images):
         if img.users == 0:
             bpy.data.images.remove(img)
-    procedural._MAT_CACHE = {k: v for k, v in procedural._MAT_CACHE.items()
-                             if v.name in bpy.data.materials}
+    # Cached material references are stale after the orphan removal above
+    # (touching v.name raises ReferenceError: Material has been removed),
+    # so drop the cache outright; materials rebuild on demand.
+    procedural._MAT_CACHE = {}
 
 
 def mesh_objects():
@@ -480,9 +483,20 @@ def decimated_copies(objects, ratio):
             bpy.data.meshes.remove(old)
         dup.modifiers.clear()
         mesh = dup.data
+        # Weld split vertices first: collapse decimation stalls far above
+        # the target ratio on unwelded imported meshes.
+        if ratio >= 0.999:
+            copies.append(dup)
+            continue
+        bm = bmesh.new()
+        bm.from_mesh(mesh)
+        bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=0.001)
+        bm.to_mesh(mesh)
+        bm.free()
+        mesh.validate(verbose=False, clean_customdata=False)
         mesh.calc_loop_triangles()
         tris = len(mesh.loop_triangles)
-        if tris >= 120 and ratio < 0.999:
+        if tris >= 8 and ratio < 0.999:
             mod = dup.modifiers.new("lod_decimate", "DECIMATE")
             mod.decimate_type = "COLLAPSE"
             mod.ratio = max(0.01, min(1.0, ratio))
@@ -490,6 +504,30 @@ def decimated_copies(objects, ratio):
             deps = bpy.context.evaluated_depsgraph_get()
             evaluated = dup.evaluated_get(deps)
             decimated = bpy.data.meshes.new_from_object(evaluated)
+            decimated.validate(verbose=False, clean_customdata=False)
+            # Collapse can spike stray vertices far outside the original
+            # bounds on thin meshes (bus door grew 8 m tall); delete any
+            # vertex outside the pre-decimation bbox (+5 cm margin).
+            if len(mesh.vertices) and len(decimated.vertices):
+                lo = [min(v.co[i] for v in mesh.vertices) - 0.05
+                      for i in range(3)]
+                hi = [max(v.co[i] for v in mesh.vertices) + 0.05
+                      for i in range(3)]
+                bm = bmesh.new()
+                bm.from_mesh(decimated)
+                stray = [v for v in bm.verts
+                         if any(v.co[i] < lo[i] or v.co[i] > hi[i]
+                                for i in range(3))]
+                if stray:
+                    bmesh.ops.delete(bm, geom=stray, context="VERTS")
+                # Loose verts survive decimation and fool grounding
+                # (exporter drops them, shifting the real bbox).
+                loose = [v for v in bm.verts if not v.link_faces]
+                if loose:
+                    bmesh.ops.delete(bm, geom=loose, context="VERTS")
+                bm.to_mesh(decimated)
+                decimated.validate(verbose=False, clean_customdata=False)
+                bm.free()
             old = dup.data
             dup.data = decimated
             dup.modifiers.clear()
@@ -594,6 +632,8 @@ def normalize_node_names(asset):
     renames = {"wheel_fl": "wheel_FL", "wheel_fr": "wheel_FR",
                "wheel_rl": "wheel_RL", "wheel_rr": "wheel_RR",
                "wheel_f": "wheel_F", "wheel_r": "wheel_R",
+               "wheel_front_l": "wheel_FL", "wheel_front_r": "wheel_FR",
+               "wheel_rear_l": "wheel_RL", "wheel_rear_r": "wheel_RR",
                "steering_wheel": "steering_wheel", "steeringwheel": "steering_wheel"}
     for k, v in (asset.get("node_renames") or {}).items():
         renames[str(k).lower()] = str(v)
@@ -646,16 +686,75 @@ def process_asset(asset, sources_dir, out_dir):
         cap_textures(TEXTURE_CAPS[lod])
         budget = budgets[lod] if lod < len(budgets) else None
         path = os.path.join(asset_out, "lod%d.glb" % lod)
-        if budget and base_tris > budget:
-            ratio = budget / float(base_tris)
+        if True:
+            # Always export baked copies: evaluated-mesh baking applies
+            # armature/modifier transforms that direct export misses
+            # (skinned source people exported unscaled at LOD0).
+            ratio = (budget / float(base_tris)
+                     if budget and base_tris > budget else 1.0)
             copies = decimated_copies(objects, ratio)
-            original_names = [o.name for o in objects]
+            # Collapse decimation can undershoot on many-small-mesh assets;
+            # run a second, stronger pass until within budget (max 3).
+            for _pass in range(3):
+                current = tri_count(copies)
+                if not budget or current <= budget * 1.02:
+                    break
+                stronger = decimated_copies(
+                    copies, max(0.02, (budget * 0.92) / float(current)))
+                remove_objects(copies)
+                copies = stronger
+            # Collapse has a per-mesh floor; many-small-mesh assets can
+            # still bust the budget. Join copies into one mesh (material
+            # slots preserved) and decimate that, unless required named
+            # nodes (wheels/body parts) must stay separate.
+            keep_names = {"wheel_FL", "wheel_FR", "wheel_RL", "wheel_RR",
+                          "steering_wheel", "head", "torso", "arm_L",
+                          "arm_R", "leg_L", "leg_R"}
+            copy_names = [re.sub(r"\.\d+$", "", o.name) for o in objects]
+            if (budget and tri_count(copies) > budget * 1.02 and len(copies) > 1
+                    and not any(n.split(".")[0] in keep_names
+                                for n in copy_names)):
+                bpy.ops.object.select_all(action="DESELECT")
+                for c in copies:
+                    c.select_set(True)
+                bpy.context.view_layer.objects.active = copies[0]
+                bpy.ops.object.join()
+                joined = bpy.context.view_layer.objects.active
+                current = tri_count([joined])
+                print("[process] %s lod%d: joined %d meshes (%d tris), "
+                      "decimating to budget" % (asset_id, lod,
+                                                len(copies), current))
+                copies = decimated_copies(
+                    [joined], max(0.02, (budget * 0.95) / float(current)))
+                remove_objects([joined])
+                copy_names = [asset_id]
+            # Decimation can eat the lowest vertices; re-ground copies.
+            # Use actual vertices: bound_box can be stale after decimation.
+            deps = bpy.context.evaluated_depsgraph_get()
+            pts = []
+            for c in copies:
+                ev = c.evaluated_get(deps)
+                m = ev.to_mesh()
+                pts.extend(ev.matrix_world @ v.co for v in m.vertices)
+                ev.to_mesh_clear()
+            lo = Vector((min(p.x for p in pts), min(p.y for p in pts),
+                         min(p.z for p in pts)))
+            hi = Vector((max(p.x for p in pts), max(p.y for p in pts),
+                         max(p.z for p in pts)))
+            shift = Matrix.Translation(
+                Vector((-(lo.x + hi.x) / 2.0, -(lo.y + hi.y) / 2.0, -lo.z)))
+            if shift.translation.length > 1e-6:
+                for c in copies:
+                    if c.parent is None:
+                        c.matrix_world = shift @ c.matrix_world
+                bpy.context.view_layer.update()
+            original_names = [re.sub(r"\.\d+$", "", o.name) for o in objects]
             try:
                 # Free the exact names (wheel_FL, steering_wheel, head, ...)
                 # for the copies; originals get them back afterwards.
                 for obj in objects:
                     obj.name = obj.name + "__lod_src"
-                for copy, name in zip(copies, original_names):
+                for copy, name in zip(copies, copy_names):
                     copy.name = name
                 export_glb(path, copies)
                 results[lod] = tri_count(copies)
@@ -663,9 +762,6 @@ def process_asset(asset, sources_dir, out_dir):
                 remove_objects(copies)
                 for obj, name in zip(objects, original_names):
                     obj.name = name
-        else:
-            export_glb(path, objects)
-            results[lod] = base_tris
         print("[process] %s lod%d: %d tris (budget %s)"
               % (asset_id, lod, results[lod], budget))
     return results
