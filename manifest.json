@@ -1,0 +1,877 @@
+{
+  "name": "LIFEVERSE 3D Assets",
+  "version": "1.0-assets",
+  "description": "Game-ready GLB pipeline for LIFEVERSE (Islamabad Blue Area). Sources fetched at CI build time from verified CC0/CC BY 4.0 direct URLs; procedural_placeholder assets built by scripts/build_procedural_hd.py. See CREDITS.md and research/SOURCES-RESEARCH.md.",
+  "conventions": {
+    "up": "+Y",
+    "forward": "+Z",
+    "ground": "min Y = 0",
+    "units": "meters",
+    "lods": [
+      "lod0",
+      "lod1",
+      "lod2"
+    ]
+  },
+  "texture_sets": [
+    "concrete_wall_008",
+    "plastered_wall",
+    "brick_wall_001",
+    "wood_planks",
+    "metal_plate",
+    "fabric_pattern_07"
+  ],
+  "hdri": "kloofendal_48d_partly_cloudy_puresky",
+  "assets": [
+    {
+      "id": "01-glass-tower",
+      "category": "buildings",
+      "name": "Modern Glass Commercial Tower",
+      "filename": "01-glass-tower",
+      "target_dimensions_m": [
+        22,
+        48,
+        15
+      ],
+      "tri_budgets": {
+        "lod0": 40000,
+        "lod1": 12000,
+        "lod2": 3000
+      },
+      "source_forward": "+Z",
+      "status": "source",
+      "source_file": "01-glass-tower.glb",
+      "preview": "dist/previews/01-glass-tower.png",
+      "notes": "184m source scaled proportionally to Blue Area block height; shell, no interior.",
+      "license": "CC BY 4.0",
+      "license_verified": true,
+      "author": "vinish.dev",
+      "source_name": "Glass Office Tower",
+      "source_url": "https://vinish.dev/free-3d-models/skyscrapers",
+      "direct_download_url": "https://models.vinish.dev/skyscrapers/glass-office-tower.glb",
+      "attribution": "\"Glass Office Tower\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified (scaled/decimated/recoloured as applicable)"
+    },
+    {
+      "id": "02-commercial-plaza",
+      "category": "buildings",
+      "name": "Commercial Plaza",
+      "filename": "02-commercial-plaza",
+      "target_dimensions_m": [
+        36,
+        12,
+        24
+      ],
+      "tri_budgets": {
+        "lod0": 40000,
+        "lod1": 12000,
+        "lod2": 3000
+      },
+      "source_forward": "+Z",
+      "status": "source",
+      "source_file": "02-commercial-plaza.glb",
+      "preview": "dist/previews/02-commercial-plaza.png",
+      "notes": "Recolour/signage localisation TODO in game integration.",
+      "license": "CC BY 4.0",
+      "license_verified": true,
+      "author": "vinish.dev",
+      "source_name": "Shopping Mall",
+      "source_url": "https://vinish.dev/free-3d-models/colorful-town",
+      "direct_download_url": "https://models.vinish.dev/colorful-town/shopping-mall.glb",
+      "attribution": "\"Shopping Mall\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified (scaled/decimated/recoloured as applicable)"
+    },
+    {
+      "id": "03-supermarket",
+      "category": "buildings",
+      "name": "Supermarket",
+      "filename": "03-supermarket",
+      "target_dimensions_m": [
+        30,
+        7,
+        20
+      ],
+      "tri_budgets": {
+        "lod0": 40000,
+        "lod1": 12000,
+        "lod2": 3000
+      },
+      "source_forward": "+Z",
+      "status": "source",
+      "source_file": "03-supermarket.glb",
+      "preview": "dist/previews/03-supermarket.png",
+      "notes": "",
+      "license": "CC BY 4.0",
+      "license_verified": true,
+      "author": "vinish.dev",
+      "source_name": "Supermarket",
+      "source_url": "https://vinish.dev/free-3d-models/colorful-town",
+      "direct_download_url": "https://models.vinish.dev/colorful-town/supermarket.glb",
+      "attribution": "\"Supermarket\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified (scaled/decimated/recoloured as applicable)"
+    },
+    {
+      "id": "04-bank",
+      "category": "buildings",
+      "name": "Bank",
+      "filename": "04-bank",
+      "target_dimensions_m": [
+        18,
+        12,
+        14
+      ],
+      "tri_budgets": {
+        "lod0": 40000,
+        "lod1": 12000,
+        "lod2": 3000
+      },
+      "source_forward": "+Z",
+      "status": "source",
+      "source_file": "04-bank.glb",
+      "preview": "dist/previews/04-bank.png",
+      "notes": "Mint AI static mesh; inspect texture for fake text/logos; preview approval required.",
+      "license": "CC0 1.0",
+      "license_verified": true,
+      "author": "Mint (mint.gg)",
+      "source_name": "Bank Building",
+      "source_url": "https://mint.gg/free-3d-models/neoclassical-bank-building",
+      "direct_download_url": "https://mint.gg/free-3d-models/download/neoclassical-bank-building.glb",
+      "attribution": "\"Bank Building\" by Mint (mint.gg), CC0 1.0 (attribution not required; recorded for provenance), modified (scaled/decimated)"
+    },
+    {
+      "id": "05-apartment-building",
+      "category": "buildings",
+      "name": "Apartment Building",
+      "filename": "05-apartment-building",
+      "target_dimensions_m": [
+        24,
+        24,
+        16
+      ],
+      "tri_budgets": {
+        "lod0": 40000,
+        "lod1": 12000,
+        "lod2": 3000
+      },
+      "source_forward": "+Z",
+      "status": "source",
+      "source_file": "05-apartment-building.glb",
+      "preview": "dist/previews/05-apartment-building.png",
+      "notes": "",
+      "license": "CC BY 4.0",
+      "license_verified": true,
+      "author": "vinish.dev",
+      "source_name": "Balcony Apartment Building",
+      "source_url": "https://vinish.dev/free-3d-models/apartment-buildings",
+      "direct_download_url": "https://models.vinish.dev/apartment-buildings/balcony-apartment-building.glb",
+      "attribution": "\"Balcony Apartment Building\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified (scaled/decimated/recoloured as applicable)"
+    },
+    {
+      "id": "06-hospital",
+      "category": "buildings",
+      "name": "Hospital / Clinic",
+      "filename": "06-hospital",
+      "target_dimensions_m": [
+        30,
+        20,
+        18
+      ],
+      "tri_budgets": {
+        "lod0": 40000,
+        "lod1": 12000,
+        "lod2": 3000
+      },
+      "source_forward": "+Z",
+      "status": "source",
+      "source_file": "06-hospital.glb",
+      "preview": "dist/previews/06-hospital.png",
+      "notes": "Mint AI static mesh; inspect signage texture; preview approval required.",
+      "license": "CC0 1.0",
+      "license_verified": true,
+      "author": "Mint (mint.gg)",
+      "source_name": "Hospital Building",
+      "source_url": "https://mint.gg/free-3d-models/download/hospital-building.glb",
+      "direct_download_url": "https://mint.gg/free-3d-models/download/hospital-building.glb",
+      "attribution": "\"Hospital Building\" by Mint (mint.gg), CC0 1.0 (attribution not required; recorded for provenance), modified (scaled/decimated)"
+    },
+    {
+      "id": "07-petrol-pump",
+      "category": "buildings",
+      "name": "Petrol Pump",
+      "filename": "07-petrol-pump",
+      "target_dimensions_m": [
+        28,
+        7,
+        20
+      ],
+      "tri_budgets": {
+        "lod0": 40000,
+        "lod1": 12000,
+        "lod2": 3000
+      },
+      "source_forward": "+Z",
+      "status": "source",
+      "source_file": "07-petrol-pump.glb",
+      "preview": "dist/previews/07-petrol-pump.png",
+      "notes": "Mint AI static mesh; inspect for brand-like marks; preview approval required.",
+      "license": "CC0 1.0",
+      "license_verified": true,
+      "author": "Mint (mint.gg)",
+      "source_name": "Petrol Pump Station",
+      "source_url": "https://mint.gg/free-3d-models/petrol-pump-station",
+      "direct_download_url": "https://mint.gg/free-3d-models/download/petrol-pump-station.glb",
+      "attribution": "\"Petrol Pump Station\" by Mint (mint.gg), CC0 1.0 (attribution not required; recorded for provenance), modified (scaled/decimated)"
+    },
+    {
+      "id": "08-white-sedan",
+      "category": "vehicles",
+      "name": "White Sedan",
+      "filename": "08-white-sedan",
+      "target_dimensions_m": [
+        1.85,
+        1.45,
+        4.8
+      ],
+      "tri_budgets": {
+        "lod0": 60000,
+        "lod1": 20000,
+        "lod2": 6000
+      },
+      "source_forward": "+Z",
+      "status": "source",
+      "source_file": "08-white-sedan.glb",
+      "preview": "dist/previews/08-white-sedan.png",
+      "notes": "Unbranded; Wheel_FL/FR/RL/RR + Steering_Wheel renamed to wheel_*/steering_wheel by pipeline; hero tris decimated to budget.",
+      "license": "CC BY 4.0",
+      "license_verified": true,
+      "author": "vinish.dev",
+      "source_name": "Executive Sedan",
+      "source_url": "https://vinish.dev/free-3d-models/realistic-cars",
+      "direct_download_url": "https://models.vinish.dev/realistic-cars/executive-sedan.glb",
+      "attribution": "\"Executive Sedan\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified (scaled/decimated/recoloured as applicable)"
+    },
+    {
+      "id": "09-hatchback",
+      "category": "vehicles",
+      "name": "Hatchback",
+      "filename": "09-hatchback",
+      "target_dimensions_m": [
+        1.8,
+        1.5,
+        4.22
+      ],
+      "tri_budgets": {
+        "lod0": 60000,
+        "lod1": 20000,
+        "lod2": 6000
+      },
+      "source_forward": "+Z",
+      "status": "source",
+      "source_file": "09-hatchback.glb",
+      "preview": "dist/previews/09-hatchback.png",
+      "notes": "",
+      "license": "CC BY 4.0",
+      "license_verified": true,
+      "author": "vinish.dev",
+      "source_name": "Hot Hatchback",
+      "source_url": "https://vinish.dev/free-3d-models/realistic-cars",
+      "direct_download_url": "https://models.vinish.dev/realistic-cars/hot-hatchback.glb",
+      "attribution": "\"Hot Hatchback\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified (scaled/decimated/recoloured as applicable)"
+    },
+    {
+      "id": "10-suv",
+      "category": "vehicles",
+      "name": "SUV",
+      "filename": "10-suv",
+      "target_dimensions_m": [
+        1.95,
+        1.75,
+        4.96
+      ],
+      "tri_budgets": {
+        "lod0": 60000,
+        "lod1": 20000,
+        "lod2": 6000
+      },
+      "source_forward": "+Z",
+      "status": "source",
+      "source_file": "10-suv.glb",
+      "preview": "dist/previews/10-suv.png",
+      "notes": "",
+      "license": "CC BY 4.0",
+      "license_verified": true,
+      "author": "vinish.dev",
+      "source_name": "Luxury SUV",
+      "source_url": "https://vinish.dev/free-3d-models/realistic-cars",
+      "direct_download_url": "https://models.vinish.dev/realistic-cars/luxury-suv.glb",
+      "attribution": "\"Luxury SUV\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified (scaled/decimated/recoloured as applicable)"
+    },
+    {
+      "id": "11-rickshaw",
+      "category": "vehicles",
+      "name": "Auto Rickshaw",
+      "filename": "11-rickshaw",
+      "target_dimensions_m": [
+        1.35,
+        1.8,
+        2.6
+      ],
+      "tri_budgets": {
+        "lod0": 60000,
+        "lod1": 20000,
+        "lod2": 6000
+      },
+      "source_forward": "+Z",
+      "status": "procedural_placeholder",
+      "preview": "dist/previews/11-rickshaw.png",
+      "notes": "",
+      "license": "Procedural (project-generated)",
+      "license_verified": true,
+      "procedural_reason": "Mint CC0 rickshaw is a static single mesh with no wheel/steering nodes and user previously rejected Mint quality; detailed procedural model provides wheel_F/RL/RR + steering_wheel.",
+      "alternate_source": {
+        "name": "Motorcycle Rickshaw",
+        "license": "CC0 1.0",
+        "source_url": "https://mint.gg/free-3d-models/motorcycle-rickshaw",
+        "direct_download_url": "https://mint.gg/free-3d-models/download/motorcycle-rickshaw.glb"
+      }
+    },
+    {
+      "id": "12-motorcycle-125",
+      "category": "vehicles",
+      "name": "Motorcycle 125cc",
+      "filename": "12-motorcycle-125",
+      "target_dimensions_m": [
+        0.8,
+        1.15,
+        2.0
+      ],
+      "tri_budgets": {
+        "lod0": 60000,
+        "lod1": 20000,
+        "lod2": 6000
+      },
+      "source_forward": "+Z",
+      "status": "procedural_placeholder",
+      "preview": "dist/previews/12-motorcycle-125.png",
+      "notes": "",
+      "license": "Procedural (project-generated)",
+      "license_verified": true,
+      "procedural_reason": "Mint CC0 commuter motorcycle is static single mesh, no wheel/fork nodes; procedural provides wheel_F/R + steering_wheel.",
+      "alternate_source": {
+        "name": "Red Commuter Motorcycle",
+        "license": "CC0 1.0",
+        "source_url": "https://mint.gg/free-3d-models/red-commuter-motorcycle",
+        "direct_download_url": "https://mint.gg/free-3d-models/download/red-commuter-motorcycle.glb"
+      }
+    },
+    {
+      "id": "13-pickup",
+      "category": "vehicles",
+      "name": "Double-Cabin Pickup",
+      "filename": "13-pickup",
+      "target_dimensions_m": [
+        2.0,
+        1.85,
+        5.72
+      ],
+      "tri_budgets": {
+        "lod0": 60000,
+        "lod1": 20000,
+        "lod2": 6000
+      },
+      "source_forward": "+Z",
+      "status": "source",
+      "source_file": "13-pickup.glb",
+      "preview": "dist/previews/13-pickup.png",
+      "notes": "",
+      "license": "CC BY 4.0",
+      "license_verified": true,
+      "author": "vinish.dev",
+      "source_name": "Crew Cab Pickup",
+      "source_url": "https://vinish.dev/free-3d-models/pickups-and-suvs",
+      "direct_download_url": "https://models.vinish.dev/pickups-and-suvs/crew-cab-pickup.glb",
+      "attribution": "\"Crew Cab Pickup\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified (scaled/decimated/recoloured as applicable)"
+    },
+    {
+      "id": "14-bus",
+      "category": "vehicles",
+      "name": "City Bus",
+      "filename": "14-bus",
+      "target_dimensions_m": [
+        2.55,
+        3.1,
+        12
+      ],
+      "tri_budgets": {
+        "lod0": 60000,
+        "lod1": 20000,
+        "lod2": 6000
+      },
+      "source_forward": "+Z",
+      "status": "source",
+      "source_file": "14-bus.glb",
+      "preview": "dist/previews/14-bus.png",
+      "notes": "",
+      "license": "CC BY 4.0",
+      "license_verified": true,
+      "author": "vinish.dev",
+      "source_name": "City Bus",
+      "source_url": "https://vinish.dev/free-3d-models/buses",
+      "direct_download_url": "https://models.vinish.dev/buses/city-bus.glb",
+      "attribution": "\"City Bus\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified (scaled/decimated/recoloured as applicable)"
+    },
+    {
+      "id": "15-man-shalwar-kameez",
+      "category": "people",
+      "name": "Man in Shalwar Kameez",
+      "filename": "15-man-shalwar-kameez",
+      "target_dimensions_m": [
+        0.6,
+        1.7,
+        0.35
+      ],
+      "tri_budgets": {
+        "lod0": 20000,
+        "lod1": 8000,
+        "lod2": 3000
+      },
+      "source_forward": "+Z",
+      "status": "procedural_placeholder",
+      "preview": "dist/previews/15-man-shalwar-kameez.png",
+      "notes": "",
+      "license": "Procedural (project-generated)",
+      "license_verified": true,
+      "procedural_reason": "Mint CC0 Pakistani man is static/unrigged; procedural A-pose with named body parts for animation.",
+      "alternate_source": {
+        "name": "Pakistani Man in Shalwar Kameez",
+        "license": "CC0 1.0",
+        "source_url": "https://mint.gg/free-3d-models/collection/modern-everyday-people/realistic",
+        "direct_download_url": "https://mint.gg/free-3d-models/download/pakistani-man-in-shalwar-kameez.glb"
+      }
+    },
+    {
+      "id": "16-woman-abaya",
+      "category": "people",
+      "name": "Woman in Abaya and Hijab",
+      "filename": "16-woman-abaya",
+      "target_dimensions_m": [
+        0.6,
+        1.65,
+        0.35
+      ],
+      "tri_budgets": {
+        "lod0": 20000,
+        "lod1": 8000,
+        "lod2": 3000
+      },
+      "source_forward": "+Z",
+      "status": "procedural_placeholder",
+      "preview": "dist/previews/16-woman-abaya.png",
+      "notes": "",
+      "license": "Procedural (project-generated)",
+      "license_verified": true,
+      "procedural_reason": "Mint CC0 abaya woman is static/unrigged; procedural A-pose modest model with named parts.",
+      "alternate_source": {
+        "name": "Arab Woman in Abaya",
+        "license": "CC0 1.0",
+        "source_url": "https://mint.gg/free-3d-models/arab-woman-in-abaya",
+        "direct_download_url": "https://mint.gg/free-3d-models/download/arab-woman-in-abaya.glb"
+      }
+    },
+    {
+      "id": "17-office-man",
+      "category": "people",
+      "name": "Office Man",
+      "filename": "17-office-man",
+      "target_dimensions_m": [
+        0.6,
+        1.7,
+        0.35
+      ],
+      "tri_budgets": {
+        "lod0": 20000,
+        "lod1": 8000,
+        "lod2": 3000
+      },
+      "source_forward": "+Z",
+      "status": "source",
+      "source_file": "17-office-man.glb",
+      "preview": "dist/previews/17-office-man.png",
+      "notes": "Rigged (Idle/Walk/Run per source); bone names preserved, hence required_nodes empty.",
+      "license": "CC BY 4.0",
+      "license_verified": true,
+      "author": "vinish.dev",
+      "source_name": "Businessman with Briefcase",
+      "source_url": "https://vinish.dev/free-3d-models/business-people",
+      "direct_download_url": "https://models.vinish.dev/business-people/businessman-with-briefcase.glb",
+      "attribution": "\"Businessman with Briefcase\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified (scaled/decimated/recoloured as applicable)",
+      "required_nodes": []
+    },
+    {
+      "id": "18-cashier",
+      "category": "people",
+      "name": "Supermarket Cashier",
+      "filename": "18-cashier",
+      "target_dimensions_m": [
+        0.6,
+        1.7,
+        0.35
+      ],
+      "tri_budgets": {
+        "lod0": 20000,
+        "lod1": 8000,
+        "lod2": 3000
+      },
+      "source_forward": "+Z",
+      "status": "procedural_placeholder",
+      "preview": "dist/previews/18-cashier.png",
+      "notes": "",
+      "license": "Procedural (project-generated)",
+      "license_verified": true,
+      "procedural_reason": "Mint CC0 cashier is static/unrigged; procedural A-pose with named parts.",
+      "alternate_source": {
+        "name": "Cashier Character",
+        "license": "CC0 1.0",
+        "source_url": "https://mint.gg/free-3d-models/collection/avatars-and-human-figures",
+        "direct_download_url": "https://mint.gg/free-3d-models/download/cashier-character.glb"
+      }
+    },
+    {
+      "id": "19-police-officer",
+      "category": "people",
+      "name": "Police Officer",
+      "filename": "19-police-officer",
+      "target_dimensions_m": [
+        0.6,
+        1.7,
+        0.35
+      ],
+      "tri_budgets": {
+        "lod0": 20000,
+        "lod1": 8000,
+        "lod2": 3000
+      },
+      "source_forward": "+Z",
+      "status": "source",
+      "source_file": "19-police-officer.glb",
+      "preview": "dist/previews/19-police-officer.png",
+      "notes": "Rigged (Idle/Walk/Run per source); bone names preserved, hence required_nodes empty.",
+      "license": "CC BY 4.0",
+      "license_verified": true,
+      "author": "vinish.dev",
+      "source_name": "Patrol Officer",
+      "source_url": "https://vinish.dev/free-3d-models/police-and-firefighters",
+      "direct_download_url": "https://models.vinish.dev/police-and-firefighters/patrol-officer.glb",
+      "attribution": "\"Patrol Officer\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified (scaled/decimated/recoloured as applicable)",
+      "required_nodes": []
+    },
+    {
+      "id": "20-doctor",
+      "category": "people",
+      "name": "Doctor",
+      "filename": "20-doctor",
+      "target_dimensions_m": [
+        0.6,
+        1.7,
+        0.35
+      ],
+      "tri_budgets": {
+        "lod0": 20000,
+        "lod1": 8000,
+        "lod2": 3000
+      },
+      "source_forward": "+Z",
+      "status": "source",
+      "source_file": "20-doctor.glb",
+      "preview": "dist/previews/20-doctor.png",
+      "notes": "Rigged (Idle/Walk/Run per source); bone names preserved, hence required_nodes empty.",
+      "license": "CC BY 4.0",
+      "license_verified": true,
+      "author": "vinish.dev",
+      "source_name": "Doctor in White Coat",
+      "source_url": "https://vinish.dev/free-3d-models/doctors-and-nurses",
+      "direct_download_url": "https://models.vinish.dev/doctors-and-nurses/doctor-in-white-coat.glb",
+      "attribution": "\"Doctor in White Coat\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified (scaled/decimated/recoloured as applicable)",
+      "required_nodes": []
+    },
+    {
+      "id": "21-tree",
+      "category": "props",
+      "name": "Street Tree",
+      "filename": "21-tree",
+      "target_dimensions_m": [
+        7,
+        8,
+        7
+      ],
+      "tri_budgets": {
+        "lod0": 20000,
+        "lod1": 8000,
+        "lod2": 3000
+      },
+      "source_forward": "+Z",
+      "status": "source",
+      "source_file": "21-tree.glb",
+      "preview": "dist/previews/21-tree.png",
+      "notes": "",
+      "license": "CC BY 4.0",
+      "license_verified": true,
+      "author": "vinish.dev",
+      "source_name": "Plane Tree",
+      "source_url": "https://vinish.dev/free-3d-models/broadleaf-trees",
+      "direct_download_url": "https://models.vinish.dev/broadleaf-trees/plane-tree.glb",
+      "attribution": "\"Plane Tree\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified (scaled/decimated/recoloured as applicable)"
+    },
+    {
+      "id": "22-street-lamp",
+      "category": "props",
+      "name": "Modern LED Street Lamp",
+      "filename": "22-street-lamp",
+      "target_dimensions_m": [
+        1.2,
+        8,
+        2.5
+      ],
+      "tri_budgets": {
+        "lod0": 20000,
+        "lod1": 8000,
+        "lod2": 3000
+      },
+      "source_forward": "+Z",
+      "status": "source",
+      "source_file": "22-street-lamp.glb",
+      "preview": "dist/previews/22-street-lamp.png",
+      "notes": "",
+      "license": "CC BY 4.0",
+      "license_verified": true,
+      "author": "vinish.dev",
+      "source_name": "Modern LED Street Light",
+      "source_url": "https://vinish.dev/free-3d-models/street-lamps",
+      "direct_download_url": "https://models.vinish.dev/street-lamps/modern-led-street-light.glb",
+      "attribution": "\"Modern LED Street Light\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified (scaled/decimated/recoloured as applicable)"
+    },
+    {
+      "id": "23-traffic-light",
+      "category": "props",
+      "name": "Traffic Light",
+      "filename": "23-traffic-light",
+      "target_dimensions_m": [
+        0.6,
+        3.6,
+        0.6
+      ],
+      "tri_budgets": {
+        "lod0": 20000,
+        "lod1": 8000,
+        "lod2": 3000
+      },
+      "source_forward": "+Z",
+      "status": "procedural_placeholder",
+      "preview": "dist/previews/23-traffic-light.png",
+      "notes": "",
+      "license": "Procedural (project-generated)",
+      "license_verified": true,
+      "procedural_reason": "Mint CC0 traffic light is static textured mesh, lamps cannot switch state; procedural signal head with separate emissive lamps.",
+      "alternate_source": {
+        "name": "Three Lamp Traffic Light",
+        "license": "CC0 1.0",
+        "source_url": "https://mint.gg/free-3d-models/collection/city-and-street-props",
+        "direct_download_url": "https://mint.gg/free-3d-models/download/three-lamp-traffic-light.glb"
+      }
+    },
+    {
+      "id": "24-bus-stop",
+      "category": "props",
+      "name": "Bus Stop Shelter",
+      "filename": "24-bus-stop",
+      "target_dimensions_m": [
+        4.5,
+        2.6,
+        1.8
+      ],
+      "tri_budgets": {
+        "lod0": 20000,
+        "lod1": 8000,
+        "lod2": 3000
+      },
+      "source_forward": "+Z",
+      "status": "source",
+      "source_file": "24-bus-stop.glb",
+      "preview": "dist/previews/24-bus-stop.png",
+      "notes": "Mint AI static mesh; preview approval required.",
+      "license": "CC0 1.0",
+      "license_verified": true,
+      "author": "Mint (mint.gg)",
+      "source_name": "Bus Stop Shelter",
+      "source_url": "https://mint.gg/guides/best-free-street-prop-3d-models",
+      "direct_download_url": "https://mint.gg/free-3d-models/download/bus-stop-shelter.glb",
+      "attribution": "\"Bus Stop Shelter\" by Mint (mint.gg), CC0 1.0 (attribution not required; recorded for provenance), modified (scaled/decimated)"
+    },
+    {
+      "id": "25-bench-planter",
+      "category": "props",
+      "name": "Bench and Planter",
+      "filename": "25-bench-planter",
+      "target_dimensions_m": [
+        3.2,
+        1.0,
+        1.2
+      ],
+      "tri_budgets": {
+        "lod0": 20000,
+        "lod1": 8000,
+        "lod2": 3000
+      },
+      "source_forward": "+Z",
+      "status": "procedural_placeholder",
+      "preview": "dist/previews/25-bench-planter.png",
+      "notes": "",
+      "license": "Procedural (project-generated)",
+      "license_verified": true,
+      "procedural_reason": "Composite slot (bench+planter); single-file source pipeline cannot merge two GLBs yet, detailed procedural composite used.",
+      "alternate_source": {
+        "name": "Park Bench + Planter Box",
+        "license": "CC BY 4.0",
+        "source_url": "https://vinish.dev/free-3d-models/garden",
+        "direct_download_url": "https://models.vinish.dev/garden/park-bench.glb"
+      }
+    },
+    {
+      "id": "26-mart-shelf",
+      "category": "props",
+      "name": "Supermarket Shelf",
+      "filename": "26-mart-shelf",
+      "target_dimensions_m": [
+        1.33,
+        2.2,
+        0.9
+      ],
+      "tri_budgets": {
+        "lod0": 20000,
+        "lod1": 8000,
+        "lod2": 3000
+      },
+      "source_forward": "+Z",
+      "status": "source",
+      "source_file": "26-mart-shelf.glb",
+      "preview": "dist/previews/26-mart-shelf.png",
+      "notes": "",
+      "license": "CC BY 4.0",
+      "license_verified": true,
+      "author": "vinish.dev",
+      "source_name": "Grocery Shelf",
+      "source_url": "https://vinish.dev/free-3d-models/supermarket",
+      "direct_download_url": "https://models.vinish.dev/supermarket/grocery-shelf.glb",
+      "attribution": "\"Grocery Shelf\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified (scaled/decimated/recoloured as applicable)"
+    },
+    {
+      "id": "27-fridge-wall",
+      "category": "props",
+      "name": "Drinks Fridge Wall Unit",
+      "filename": "27-fridge-wall",
+      "target_dimensions_m": [
+        3.6,
+        2.2,
+        0.9
+      ],
+      "tri_budgets": {
+        "lod0": 20000,
+        "lod1": 8000,
+        "lod2": 3000
+      },
+      "source_forward": "+Z",
+      "status": "source",
+      "source_file": "27-fridge-wall.glb",
+      "preview": "dist/previews/27-fridge-wall.png",
+      "notes": "Single fridge unit; tile in game for a wall.",
+      "license": "CC BY 4.0",
+      "license_verified": true,
+      "author": "vinish.dev",
+      "source_name": "Drinks Fridge",
+      "source_url": "https://vinish.dev/free-3d-models/supermarket",
+      "direct_download_url": "https://models.vinish.dev/supermarket/drinks-fridge.glb",
+      "attribution": "\"Drinks Fridge\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified (scaled/decimated/recoloured as applicable)"
+    },
+    {
+      "id": "28-checkout-counter",
+      "category": "props",
+      "name": "Checkout Counter",
+      "filename": "28-checkout-counter",
+      "target_dimensions_m": [
+        2.4,
+        1.1,
+        1.0
+      ],
+      "tri_budgets": {
+        "lod0": 20000,
+        "lod1": 8000,
+        "lod2": 3000
+      },
+      "source_forward": "+Z",
+      "status": "source",
+      "source_file": "28-checkout-counter.glb",
+      "preview": "dist/previews/28-checkout-counter.png",
+      "notes": "",
+      "license": "CC BY 4.0",
+      "license_verified": true,
+      "author": "vinish.dev",
+      "source_name": "Checkout Counter",
+      "source_url": "https://vinish.dev/free-3d-models/supermarket",
+      "direct_download_url": "https://models.vinish.dev/supermarket/checkout-counter.glb",
+      "attribution": "\"Checkout Counter\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified (scaled/decimated/recoloured as applicable)"
+    },
+    {
+      "id": "29-cafe-set",
+      "category": "props",
+      "name": "Cafe Table Set",
+      "filename": "29-cafe-set",
+      "target_dimensions_m": [
+        1.8,
+        0.9,
+        1.8
+      ],
+      "tri_budgets": {
+        "lod0": 20000,
+        "lod1": 8000,
+        "lod2": 3000
+      },
+      "source_forward": "+Z",
+      "status": "source",
+      "source_file": "29-cafe-set.glb",
+      "preview": "dist/previews/29-cafe-set.png",
+      "notes": "",
+      "license": "CC BY 4.0",
+      "license_verified": true,
+      "author": "vinish.dev",
+      "source_name": "Bistro Table Set",
+      "source_url": "https://vinish.dev/free-3d-models/cafe",
+      "direct_download_url": "https://models.vinish.dev/cafe/bistro-table-set.glb",
+      "attribution": "\"Bistro Table Set\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified (scaled/decimated/recoloured as applicable)"
+    },
+    {
+      "id": "30-office-desk",
+      "category": "props",
+      "name": "Office Desk",
+      "filename": "30-office-desk",
+      "target_dimensions_m": [
+        1.4,
+        0.8,
+        0.8
+      ],
+      "tri_budgets": {
+        "lod0": 20000,
+        "lod1": 8000,
+        "lod2": 3000
+      },
+      "source_forward": "+Z",
+      "status": "source",
+      "source_file": "30-office-desk.glb",
+      "preview": "dist/previews/30-office-desk.png",
+      "notes": "",
+      "license": "CC BY 4.0",
+      "license_verified": true,
+      "author": "vinish.dev",
+      "source_name": "Office Desk",
+      "source_url": "https://vinish.dev/free-3d-models/furniture",
+      "direct_download_url": "https://models.vinish.dev/furniture/office-desk.glb",
+      "attribution": "\"Office Desk\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0, modified (scaled/decimated/recoloured as applicable)"
+    }
+  ]
+}
