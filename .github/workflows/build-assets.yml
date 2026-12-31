@@ -193,7 +193,11 @@ jobs:
           count=0
           for glb in dist/**/*.glb; do
             tmp="${glb%.glb}.packed.glb"
-            if gltfpack -i "$glb" -o "$tmp" -cc -kn; then
+            # LOD2 also gets meshopt simplification: Blender collapse
+            # stalls above budget on shell-heavy meshes (fridge drinks).
+            extra=""
+            case "$glb" in */lod2.glb) extra="-si 0.35 -se 0.1";; esac
+            if gltfpack -i "$glb" -o "$tmp" -cc -kn $extra; then
               mv "$tmp" "$glb"
               count=$((count + 1))
             else
