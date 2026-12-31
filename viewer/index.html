@@ -1,0 +1,771 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LIFEVERSE — 3D Asset Viewer</title>
+<meta name="description" content="Preview LIFEVERSE 3D assets: LODs, daylight presets, live triangle / size stats and .glb download.">
+<style>
+  :root{
+    --bg:#0b0f14; --panel:rgba(16,22,30,.92); --panel2:rgba(24,33,45,.92);
+    --text:#e8eef5; --muted:#93a4b8; --accent:#ffb340; --accent2:#4cc2ff;
+    --border:rgba(255,255,255,.10); --radius:14px;
+    --font:system-ui,-apple-system,"Segoe UI",Roboto,Inter,Arial,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--text);font-family:var(--font)}
+  #app{position:fixed;inset:0}
+  #stage{position:absolute;inset:0}
+  #stage canvas{display:block;width:100%;height:100%;touch-action:none}
+
+  /* ---------- top bar ---------- */
+  header{
+    position:absolute;top:0;left:0;right:0;z-index:20;
+    display:flex;align-items:center;gap:12px;padding:10px 14px;
+    background:linear-gradient(180deg,rgba(5,8,12,.72),rgba(5,8,12,0));
+    pointer-events:none;
+  }
+  header>*{pointer-events:auto}
+  .logo{font-weight:800;letter-spacing:.14em;font-size:15px;white-space:nowrap}
+  .logo span{color:var(--accent)}
+  .logo small{display:block;letter-spacing:.22em;font-size:9px;color:var(--muted);font-weight:600}
+  #assetTitle{flex:1;min-width:0;text-align:center;font-size:14px;font-weight:650;
+    white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-shadow:0 1px 8px rgba(0,0,0,.8)}
+  #assetTitle small{display:block;font-size:11px;color:var(--muted);font-weight:500}
+  .icon-btn{
+    appearance:none;border:1px solid var(--border);background:var(--panel);color:var(--text);
+    border-radius:10px;padding:8px 12px;font:600 13px var(--font);cursor:pointer;white-space:nowrap;
+  }
+  .icon-btn:hover{border-color:var(--accent)}
+
+  /* ---------- side panel ---------- */
+  #panel{
+    position:absolute;z-index:20;left:12px;top:64px;width:292px;max-width:calc(100vw - 24px);
+    max-height:calc(100% - 190px);overflow:auto;overscroll-behavior:contain;
+    background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+    padding:14px;backdrop-filter:blur(14px);box-shadow:0 18px 50px rgba(0,0,0,.5);
+    transition:transform .25s ease,opacity .25s ease;
+  }
+  #panel.hidden{transform:translateX(-115%);opacity:0;pointer-events:none}
+  .group{margin-bottom:16px}
+  .group:last-child{margin-bottom:2px}
+  .label{font-size:10.5px;font-weight:700;letter-spacing:.16em;text-transform:uppercase;color:var(--muted);margin:0 0 8px}
+  select,input[type="search"]{
+    width:100%;appearance:none;background:var(--panel2);color:var(--text);
+    border:1px solid var(--border);border-radius:10px;padding:10px 11px;font:500 14px var(--font);outline:none;
+  }
+  select:focus,input[type="search"]:focus{border-color:var(--accent2)}
+  input[type="search"]{margin-bottom:8px}
+  .seg{display:grid;grid-auto-flow:column;grid-auto-columns:1fr;gap:6px}
+  .seg button,.toggle{
+    appearance:none;border:1px solid var(--border);background:var(--panel2);color:var(--muted);
+    border-radius:10px;padding:9px 4px;font:650 12.5px var(--font);cursor:pointer;text-align:center;
+  }
+  .seg button.active{background:var(--accent);border-color:var(--accent);color:#1a1200}
+  .seg.preset button.active{background:var(--accent2);border-color:var(--accent2);color:#00131f}
+  .toggles{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .toggle[aria-pressed="true"]{background:rgba(76,194,255,.18);border-color:var(--accent2);color:var(--text)}
+  #downloadBtn{
+    display:block;width:100%;text-align:center;text-decoration:none;
+    background:var(--accent);color:#1a1200;font:750 14px var(--font);
+    border-radius:11px;padding:12px;border:0;cursor:pointer;
+  }
+  #downloadBtn.disabled{opacity:.45;pointer-events:none}
+  #metaLine{font-size:12px;color:var(--muted);line-height:1.55;margin-top:10px;word-break:break-word}
+  #metaLine b{color:var(--text);font-weight:650}
+
+  /* ---------- stats ---------- */
+  #stats{
+    position:absolute;z-index:20;right:12px;top:64px;width:196px;
+    background:var(--panel);border:1px solid var(--border);border-radius:var(--radius);
+    padding:12px 14px;backdrop-filter:blur(14px);box-shadow:0 18px 50px rgba(0,0,0,.45);
+  }
+  #stats .label{margin-bottom:6px}
+  .stat{display:flex;justify-content:space-between;gap:10px;padding:4.5px 0;border-top:1px solid rgba(255,255,255,.06);font-size:12.5px}
+  .stat:first-of-type{border-top:0}
+  .stat span{color:var(--muted)} .stat b{font-variant-numeric:tabular-nums;font-weight:650;text-align:right}
+
+  /* ---------- thumbnail strip ---------- */
+  #stripWrap{
+    position:absolute;z-index:20;left:0;right:0;bottom:0;padding:26px 12px 10px;
+    background:linear-gradient(0deg,rgba(5,8,12,.78),rgba(5,8,12,0));pointer-events:none;
+  }
+  #strip{display:flex;gap:8px;overflow-x:auto;padding:2px;pointer-events:auto;scrollbar-width:thin}
+  .thumb{
+    flex:0 0 auto;width:104px;border:2px solid transparent;border-radius:12px;overflow:hidden;
+    background:var(--panel2);cursor:pointer;padding:0;color:var(--text);font-family:var(--font);text-align:left;
+  }
+  .thumb.active{border-color:var(--accent)}
+  .thumb .ph{height:58px;display:flex;align-items:center;justify-content:center;
+    background:linear-gradient(135deg,#233248,#141e2c);color:var(--muted);font-size:10px;letter-spacing:.08em}
+  .thumb img{width:100%;height:58px;object-fit:cover;display:block;background:#18212e}
+  .thumb figcaption{font-size:10.5px;font-weight:600;padding:5px 7px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+  /* ---------- status / loader ---------- */
+  #status{
+    position:absolute;z-index:30;left:50%;bottom:118px;transform:translateX(-50%);
+    max-width:min(92vw,560px);background:var(--panel);border:1px solid var(--border);
+    border-radius:12px;padding:10px 16px;font-size:13px;text-align:center;display:none;
+    box-shadow:0 14px 40px rgba(0,0,0,.5);
+  }
+  #status.show{display:block}
+  #status.error{border-color:#ff6b5e;color:#ffd9d4}
+  .spinner{width:15px;height:15px;border:2px solid rgba(255,255,255,.25);border-top-color:var(--accent);
+    border-radius:50%;display:inline-block;vertical-align:-3px;margin-right:8px;animation:spin .8s linear infinite}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  #hint{position:absolute;z-index:10;right:14px;bottom:112px;font-size:11px;color:rgba(255,255,255,.55);
+    text-shadow:0 1px 6px rgba(0,0,0,.9);pointer-events:none}
+
+  /* 16:9-friendly + mobile: panel becomes a bottom sheet above the strip */
+  @media (max-width:760px){
+    #stats{display:none}
+    #panel{top:auto;bottom:104px;left:10px;right:10px;width:auto;max-height:46vh}
+    #panel.hidden{transform:translateY(18px)}
+    #assetTitle{font-size:13px}
+    .logo small{display:none}
+    #hint{display:none}
+    .thumb{width:86px}
+  }
+</style>
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+  }
+}
+</script>
+</head>
+<body>
+<div id="app">
+  <div id="stage" aria-label="3D viewport"></div>
+
+  <header>
+    <div class="logo">LIFE<span>VERSE</span><small>3D ASSET VIEWER</small></div>
+    <div id="assetTitle">Loading…<small>fetching manifest</small></div>
+    <button class="icon-btn" id="panelToggle" type="button" aria-controls="panel">☰ Assets</button>
+  </header>
+
+  <aside id="panel">
+    <div class="group">
+      <p class="label">Asset</p>
+      <input type="search" id="search" placeholder="Filter assets…" autocomplete="off">
+      <select id="assetSelect" size="1" aria-label="Select asset"></select>
+    </div>
+
+    <div class="group">
+      <p class="label">Level of detail</p>
+      <div class="seg" id="lodSeg" role="group" aria-label="Level of detail">
+        <button type="button" data-lod="lod0" class="active">LOD0 · High</button>
+        <button type="button" data-lod="lod1">LOD1 · Med</button>
+        <button type="button" data-lod="lod2">LOD2 · Low</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <p class="label">Lighting</p>
+      <div class="seg preset" id="presetSeg" role="group" aria-label="Lighting preset">
+        <button type="button" data-preset="daylight" class="active">☀ Daylight</button>
+        <button type="button" data-preset="golden">◐ Golden Hour</button>
+        <button type="button" data-preset="night">☾ Night</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <p class="label">View</p>
+      <div class="toggles">
+        <button type="button" class="toggle" id="wireToggle" aria-pressed="false">Wireframe</button>
+        <button type="button" class="toggle" id="rotateToggle" aria-pressed="true">Auto-rotate</button>
+        <button type="button" class="toggle" id="gridToggle" aria-pressed="true">Ground grid</button>
+        <button type="button" class="toggle" id="frameBtn">Re-frame</button>
+      </div>
+    </div>
+
+    <div class="group">
+      <a id="downloadBtn" class="disabled" href="#" download>⬇ Download .glb</a>
+      <div id="metaLine"></div>
+    </div>
+  </aside>
+
+  <section id="stats" aria-label="Model statistics">
+    <p class="label">Live stats</p>
+    <div class="stat"><span>Triangles</span><b id="stTris">—</b></div>
+    <div class="stat"><span>Vertices</span><b id="stVerts">—</b></div>
+    <div class="stat"><span>Meshes</span><b id="stMeshes">—</b></div>
+    <div class="stat"><span>Draw calls</span><b id="stCalls">—</b></div>
+    <div class="stat"><span>Size (m)</span><b id="stBBox">—</b></div>
+    <div class="stat"><span>File size</span><b id="stFile">—</b></div>
+    <div class="stat"><span>FPS</span><b id="stFps">—</b></div>
+  </section>
+
+  <div id="hint">Drag to orbit · scroll / pinch to zoom · right-drag to pan</div>
+  <div id="status" role="status" aria-live="polite"></div>
+
+  <div id="stripWrap"><nav id="strip" aria-label="Asset previews"></nav></div>
+</div>
+
+<script type="module">
+import * as THREE from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { DRACOLoader } from 'three/addons/loaders/DRACOLoader.js';
+import { RGBELoader } from 'three/addons/loaders/RGBELoader.js';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+
+/* ================================================================
+   Path layout (configurable)
+   ---------------------------------------------------------------
+   Deployed on GitHub Pages the site root contains:
+       index.html        (this viewer, copied from viewer/)
+       manifest.json
+       dist/<id>/lod0.glb | lod1.glb | lod2.glb
+       dist/previews/<id>.png
+       dist/hdri/<preset>.hdr
+   In the repo the viewer lives in viewer/, so everything is one
+   level up (../manifest.json, ../dist/...).  Both layouts are
+   probed automatically; ?base=../ or ?base=./ forces one.
+   ================================================================ */
+const params = new URLSearchParams(location.search);
+const BASES = params.get('base') ? [params.get('base')] : ['./', '../'];
+let base = BASES[0];               // refined once the manifest is found
+
+/* Fallback catalogue — used only if manifest.json cannot be fetched
+   (e.g. opening this file before the first CI build). Keep in sync
+   with manifest.json ids when assets are added/renamed. */
+const FALLBACK_ASSETS = [
+  '01-glass-tower',
+  '02-commercial-plaza',
+  '03-supermarket',
+  '04-bank',
+  '05-apartment-building',
+  '06-hospital',
+  '07-petrol-pump',
+  '08-white-sedan',
+  '09-hatchback',
+  '10-suv',
+  '11-rickshaw',
+  '12-motorcycle-125',
+  '13-pickup',
+  '14-bus',
+  '15-man-shalwar-kameez',
+  '16-woman-abaya',
+  '17-office-man',
+  '18-cashier',
+  '19-police-officer',
+  '20-doctor',
+  '21-tree',
+  '22-street-lamp',
+  '23-traffic-light',
+  '24-bus-stop',
+  '25-bench-planter',
+  '26-mart-shelf',
+  '27-fridge-wall',
+  '28-checkout-counter',
+  '29-cafe-set',
+  '30-office-desk'
+].map(id => ({ id, name: prettify(id), category: categoryOf(id) }));
+
+function prettify(id){
+  return String(id).replace(/[_-]+/g,' ').replace(/\b\w/g, c => c.toUpperCase());
+}
+function categoryOf(id){
+  const n = parseInt(id, 10);
+  if (!isNaN(n)) return n <= 7 ? 'buildings' : n <= 14 ? 'vehicles' : n <= 20 ? 'people' : 'props';
+  if (id.startsWith('building')) return 'buildings';
+  if (id.startsWith('vehicle'))  return 'vehicles';
+  if (id.startsWith('person'))   return 'people';
+  return 'props';
+}
+
+/* ---------------- lighting presets ---------------- */
+const PRESETS = {
+  daylight: {
+    label:'Daylight', sky:0x87b5d9, fog:[60, 260],
+    sun:{ color:0xfff2dd, intensity:3.2, position:[18, 30, 12] },
+    hemi:{ sky:0xbfd9ff, ground:0x8a7a63, intensity:0.55 },
+    envIntensity:0.85, exposure:1.0,
+    hdriLocal:'daylight.hdr',
+    hdriRemote:'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloofendal_48d_partly_cloudy_puresky_1k.hdr'
+  },
+  golden: {
+    label:'Golden Hour', sky:0xf2a65e, fog:[45, 220],
+    sun:{ color:0xff9a3c, intensity:3.6, position:[-26, 7, 10] },
+    hemi:{ sky:0xffc38a, ground:0x5c4632, intensity:0.35 },
+    envIntensity:0.55, exposure:1.05,
+    hdriLocal:'golden_hour.hdr',
+    hdriRemote:'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/kloppenheim_06_puresky_1k.hdr'
+  },
+  night: {
+    label:'Night', sky:0x0a1224, fog:[35, 180],
+    sun:{ color:0x9db8ff, intensity:0.85, position:[-14, 26, -10] }, // moonlight
+    hemi:{ sky:0x2a3c5f, ground:0x11151c, intensity:0.28 },
+    envIntensity:0.22, exposure:0.95,
+    hdriLocal:'night.hdr',
+    hdriRemote:'https://dl.polyhaven.org/file/ph-assets/HDRIs/hdr/1k/satara_night_1k.hdr'
+  }
+};
+
+/* ---------------- renderer / scene ---------------- */
+const stage = document.getElementById('stage');
+const renderer = new THREE.WebGLRenderer({ antialias:true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+renderer.shadowMap.enabled = true;
+renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+stage.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(45, 16/9, 0.05, 1000);
+camera.position.set(8, 5, 10);
+
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.autoRotate = true;
+controls.autoRotateSpeed = 0.9;
+controls.maxPolarAngle = Math.PI * 0.52;   // don't go under the ground
+controls.minDistance = 0.4;
+controls.maxDistance = 300;
+
+const sun = new THREE.DirectionalLight(0xffffff, 3);
+sun.castShadow = true;
+sun.shadow.mapSize.set(2048, 2048);
+sun.shadow.bias = -0.0004;
+sun.shadow.normalBias = 0.02;
+scene.add(sun, sun.target);
+
+const hemi = new THREE.HemisphereLight(0xbfd9ff, 0x8a7a63, 0.5);
+scene.add(hemi);
+
+/* Ground: shadow catcher + grid (grid scale adapts to the model) */
+const ground = new THREE.Mesh(
+  new THREE.CircleGeometry(400, 48),
+  new THREE.ShadowMaterial({ opacity: 0.32 })
+);
+ground.rotation.x = -Math.PI/2;
+ground.receiveShadow = true;
+scene.add(ground);
+let grid = null;
+function rebuildGrid(size){
+  if (grid){ scene.remove(grid); grid.geometry.dispose(); grid.material.dispose(); }
+  const span = Math.max(10, Math.ceil(size * 3 / 2) * 2);
+  grid = new THREE.GridHelper(span, span, 0x8fb6d9, 0x3a4a5c);
+  grid.material.transparent = true;
+  grid.material.opacity = 0.35;
+  grid.position.y = 0.001;
+  grid.visible = state.grid;
+  scene.add(grid);
+}
+rebuildGrid(10);
+
+/* Environment: HDRI per preset, RoomEnvironment as instant fallback */
+const pmrem = new THREE.PMREMGenerator(renderer);
+const roomEnv = pmrem.fromScene(new RoomEnvironment(renderer), 0.04).texture;
+scene.environment = roomEnv;
+const rgbeLoader = new RGBELoader();
+const hdriCache = {};   // preset -> texture | 'failed'
+
+async function applyEnvironment(presetKey){
+  const preset = PRESETS[presetKey];
+  if (hdriCache[presetKey] && hdriCache[presetKey] !== 'failed'){
+    scene.environment = hdriCache[presetKey];
+    return;
+  }
+  if (hdriCache[presetKey] === 'failed'){ scene.environment = roomEnv; return; }
+  const candidates = [
+    ...BASES.map(b => `${b}dist/hdri/${preset.hdriLocal}`),
+    ...BASES.map(b => `${b}dist/hdri/environment.hdr`),
+    preset.hdriRemote
+  ];
+  for (const url of [...new Set(candidates)]){
+    try{
+      const tex = await rgbeLoader.loadAsync(url);
+      tex.mapping = THREE.EquirectangularReflectionMapping;
+      hdriCache[presetKey] = tex;
+      if (state.preset === presetKey) scene.environment = tex;
+      return;
+    }catch(e){ /* try next candidate */ }
+  }
+  hdriCache[presetKey] = 'failed';
+  if (state.preset === presetKey) scene.environment = roomEnv;
+}
+
+function applyPreset(key){
+  state.preset = key;
+  const p = PRESETS[key];
+  scene.background = new THREE.Color(p.sky);
+  scene.fog = new THREE.Fog(p.sky, p.fog[0], p.fog[1]);
+  sun.color.set(p.sun.color);
+  sun.intensity = p.sun.intensity;
+  sun.position.set(...p.sun.position);
+  hemi.color.set(p.hemi.sky);
+  hemi.groundColor.set(p.hemi.ground);
+  hemi.intensity = p.hemi.intensity;
+  renderer.toneMappingExposure = p.exposure;
+  scene.environmentIntensity = p.envIntensity; // r160+: ignored harmlessly if unsupported
+  if (currentModel) setEnvIntensity(currentModel, p.envIntensity);
+  document.querySelectorAll('#presetSeg button').forEach(b =>
+    b.classList.toggle('active', b.dataset.preset === key));
+  applyEnvironment(key);
+}
+function setEnvIntensity(root, value){
+  root.traverse(o => {
+    const mats = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+    mats.forEach(m => { if ('envMapIntensity' in m) m.envMapIntensity = value; });
+  });
+}
+
+/* ---------------- model loading ---------------- */
+const draco = new DRACOLoader();
+draco.setDecoderPath('https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/libs/draco/gltf/');
+const gltfLoader = new GLTFLoader();
+gltfLoader.setDRACOLoader(draco);
+gltfLoader.setMeshoptDecoder(MeshoptDecoder); // required for gltfpack -cc output
+
+const state = {
+  assets: [], asset: null, lod: 'lod0', preset: 'daylight',
+  wireframe: false, grid: true, loadToken: 0
+};
+let currentModel = null;
+let currentBBox = new THREE.Box3();
+
+const $ = id => document.getElementById(id);
+const statusEl = $('status');
+let statusTimer = null;
+function showStatus(html, { error=false, sticky=false } = {}){
+  statusEl.innerHTML = html;
+  statusEl.className = 'show' + (error ? ' error' : '');
+  clearTimeout(statusTimer);
+  if (!sticky) statusTimer = setTimeout(() => statusEl.className = '', 4200);
+}
+function hideStatus(){ statusEl.className = ''; }
+
+function modelUrls(asset, lod){
+  const file = asset.files?.[lod] || asset[lod] || null;   // manifest may give explicit paths
+  const urls = [];
+  if (file) urls.push(file.startsWith('http') || file.startsWith('/') ? file : base + file.replace(/^\.?\//,''));
+  for (const b of [base, ...BASES.filter(x => x !== base)])
+    urls.push(`${b}dist/${asset.id}/${lod}.glb`);
+  return [...new Set(urls)];
+}
+function previewUrls(asset){
+  const urls = [];
+  if (asset.preview) urls.push(asset.preview.startsWith('http') ? asset.preview : base + asset.preview.replace(/^\.?\//,''));
+  for (const b of [base, ...BASES.filter(x => x !== base)])
+    urls.push(`${b}dist/previews/${asset.id}.png`);
+  return [...new Set(urls)];
+}
+
+async function headSize(url){
+  try{
+    const r = await fetch(url, { method:'HEAD' });
+    const len = r.headers.get('content-length');
+    return r.ok && len ? Number(len) : null;
+  }catch(e){ return null; }
+}
+function fmtBytes(n){
+  if (n == null || !isFinite(n)) return '—';
+  if (n < 1024) return n + ' B';
+  if (n < 1024**2) return (n/1024).toFixed(1) + ' KB';
+  return (n/1024**2).toFixed(2) + ' MB';
+}
+const fmtNum = n => n == null ? '—' : Math.round(n).toLocaleString('en-US');
+
+async function loadAsset(asset, lod = state.lod){
+  state.asset = asset; state.lod = lod;
+  const token = ++state.loadToken;
+  syncSelectionUI();
+  showStatus(`<span class="spinner"></span>Loading <b>${escapeHtml(asset.name)}</b> · ${lod.toUpperCase()}…`, { sticky:true });
+
+  const urls = modelUrls(asset, lod);
+  let gltf = null, usedUrl = null, lastErr = null;
+  for (const url of urls){
+    try{ gltf = await gltfLoader.loadAsync(url); usedUrl = url; break; }
+    catch(e){ lastErr = e; }
+  }
+  if (token !== state.loadToken) return;               // a newer selection won
+  if (!gltf){
+    showStatus(`Could not load <b>${escapeHtml(asset.id)}/${lod}.glb</b> — the CI build may not have produced it yet.`, { error:true, sticky:true });
+    console.warn('GLB load failed', urls, lastErr);
+    setDownload(null, asset, lod);
+    return;
+  }
+
+  if (currentModel){
+    scene.remove(currentModel);
+    disposeObject(currentModel);
+  }
+  currentModel = gltf.scene;
+  currentModel.traverse(o => {
+    if (o.isMesh){ o.castShadow = true; o.receiveShadow = true; }
+  });
+  scene.add(currentModel);
+  applyWireframe();
+  setEnvIntensity(currentModel, PRESETS[state.preset].envIntensity);
+
+  currentBBox = new THREE.Box3().setFromObject(currentModel);
+  frameCamera(currentBBox);
+  updateStats(currentModel, currentBBox);
+  setDownload(usedUrl, asset, lod);
+  updateMeta(asset, lod);
+  hideStatus();
+
+  const size = await headSize(usedUrl);
+  if (token === state.loadToken) $('stFile').textContent = fmtBytes(size);
+}
+
+function disposeObject(root){
+  root.traverse(o => {
+    o.geometry?.dispose?.();
+    const mats = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+    mats.forEach(m => {
+      for (const k in m) if (m[k]?.isTexture) m[k].dispose();
+      m.dispose?.();
+    });
+  });
+}
+
+function frameCamera(box){
+  const size = box.getSize(new THREE.Vector3());
+  const center = box.getCenter(new THREE.Vector3());
+  const radius = Math.max(size.length() / 2, 0.5);
+  const dist = radius / Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)) * 1.25;
+  const dir = new THREE.Vector3(1, 0.55, 1).normalize();
+  camera.position.copy(center).addScaledVector(dir, dist);
+  camera.near = Math.max(dist / 200, 0.02);
+  camera.far = Math.max(dist * 30, 400);
+  camera.updateProjectionMatrix();
+  controls.target.copy(center);
+  controls.maxDistance = dist * 6;
+  controls.update();
+
+  /* shadow camera + grid sized to the model, ground under its base */
+  const ext = Math.max(size.x, size.z, 2) * 1.4;
+  Object.assign(sun.shadow.camera, { left:-ext, right:ext, top:ext, bottom:-ext, near:0.5, far:120 });
+  sun.shadow.camera.updateProjectionMatrix();
+  sun.target.position.copy(center);
+  ground.position.y = box.min.y - 0.001;
+  rebuildGrid(Math.max(size.x, size.z));
+  if (grid) grid.position.y = box.min.y + 0.001;
+}
+
+function updateStats(root, box){
+  let tris = 0, verts = 0, meshes = 0;
+  root.traverse(o => {
+    if (!o.isMesh || !o.geometry) return;
+    meshes++;
+    const pos = o.geometry.attributes.position;
+    if (pos) verts += pos.count;
+    tris += o.geometry.index ? o.geometry.index.count / 3 : (pos ? pos.count / 3 : 0);
+  });
+  const s = box.getSize(new THREE.Vector3());
+  $('stTris').textContent = fmtNum(tris);
+  $('stVerts').textContent = fmtNum(verts);
+  $('stMeshes').textContent = fmtNum(meshes);
+  $('stBBox').textContent = `${s.x.toFixed(2)} × ${s.y.toFixed(2)} × ${s.z.toFixed(2)}`;
+  $('stFile').textContent = '…';
+  /* draw calls are only known after a render — refreshed in the loop */
+}
+
+function setDownload(url, asset, lod){
+  const btn = $('downloadBtn');
+  if (url){
+    btn.href = url;
+    btn.setAttribute('download', `${asset.id}-${lod}.glb`);
+    btn.classList.remove('disabled');
+    btn.textContent = `⬇ Download ${lod.toUpperCase()} .glb`;
+  }else{
+    btn.removeAttribute('href');
+    btn.classList.add('disabled');
+    btn.textContent = '⬇ Download .glb';
+  }
+}
+
+function updateMeta(asset, lod){
+  const bits = [];
+  if (asset.category) bits.push(`<b>Category:</b> ${escapeHtml(asset.category)}`);
+  bits.push(`<b>LOD:</b> ${lod.toUpperCase()}`);
+  if (asset.license) bits.push(`<b>License:</b> ${escapeHtml(asset.license)}`);
+  if (asset.author)  bits.push(`<b>Author:</b> ${escapeHtml(asset.author)}`);
+  if (asset.status)  bits.push(`<b>Status:</b> ${escapeHtml(asset.status)}`);
+  if (asset.source_url || asset.sourceUrl)
+    bits.push(`<a href="${escapeHtml(asset.source_url || asset.sourceUrl)}" target="_blank" rel="noopener" style="color:var(--accent2)">Source ↗</a>`);
+  $('metaLine').innerHTML = bits.join('<br>');
+  $('assetTitle').innerHTML =
+    `${escapeHtml(asset.name)}<small>${escapeHtml(asset.id)} · ${escapeHtml(asset.category || '')} · ${lod.toUpperCase()}</small>`;
+}
+
+function escapeHtml(s){
+  return String(s ?? '').replace(/[&<>"']/g, c =>
+    ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+}
+
+/* ---------------- catalogue / manifest ---------------- */
+function normaliseManifest(data){
+  let list = [];
+  if (Array.isArray(data)) list = data;
+  else if (Array.isArray(data?.assets)) list = data.assets;
+  else if (data && typeof data === 'object'){
+    for (const [key, val] of Object.entries(data))
+      if (Array.isArray(val)) list.push(...val.map(a => ({ category:key, ...a })));
+  }
+  return list
+    .filter(a => a && (a.id || a.name))
+    .map(a => ({
+      ...a,
+      id: String(a.id || a.name).trim(),
+      name: a.name || prettify(a.id),
+      category: a.category || categoryOf(String(a.id || ''))
+    }));
+}
+
+async function loadManifest(){
+  for (const b of BASES){
+    try{
+      const r = await fetch(`${b}manifest.json`, { cache:'no-cache' });
+      if (!r.ok) continue;
+      const assets = normaliseManifest(await r.json());
+      if (assets.length){ base = b; return { assets, fromManifest:true }; }
+    }catch(e){ /* try next base */ }
+  }
+  return { assets: FALLBACK_ASSETS, fromManifest:false };
+}
+
+function buildCatalogueUI(){
+  const select = $('assetSelect');
+  const strip = $('strip');
+  const filter = $('search').value.trim().toLowerCase();
+  const visible = state.assets.filter(a =>
+    !filter || a.id.toLowerCase().includes(filter) ||
+    a.name.toLowerCase().includes(filter) || (a.category || '').includes(filter));
+
+  select.innerHTML = '';
+  const groups = {};
+  visible.forEach(a => (groups[a.category || 'props'] ??= []).push(a));
+  for (const [cat, items] of Object.entries(groups)){
+    const og = document.createElement('optgroup');
+    og.label = prettify(cat);
+    items.forEach(a => {
+      const opt = document.createElement('option');
+      opt.value = a.id; opt.textContent = a.name;
+      og.appendChild(opt);
+    });
+    select.appendChild(og);
+  }
+  if (state.asset) select.value = state.asset.id;
+
+  strip.innerHTML = '';
+  visible.forEach(a => {
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'thumb' + (state.asset?.id === a.id ? ' active' : '');
+    btn.dataset.id = a.id;
+    btn.title = a.name;
+    const urls = previewUrls(a);
+    btn.innerHTML = `<span class="ph">${escapeHtml((a.category || 'asset').toUpperCase())}</span>
+                     <figcaption>${escapeHtml(a.name)}</figcaption>`;
+    const img = new Image();
+    img.alt = a.name; img.loading = 'lazy';
+    let i = 0;
+    img.onerror = () => { if (++i < urls.length) img.src = urls[i]; else img.remove(); };
+    img.onload = () => btn.querySelector('.ph')?.replaceWith(img);
+    img.src = urls[0];
+    btn.addEventListener('click', () => loadAsset(a));
+    strip.appendChild(btn);
+  });
+}
+
+function syncSelectionUI(){
+  if (state.asset) $('assetSelect').value = state.asset.id;
+  document.querySelectorAll('.thumb').forEach(t =>
+    t.classList.toggle('active', t.dataset.id === state.asset?.id));
+  document.querySelectorAll('#lodSeg button').forEach(b =>
+    b.classList.toggle('active', b.dataset.lod === state.lod));
+}
+
+/* ---------------- controls wiring ---------------- */
+$('assetSelect').addEventListener('change', e => {
+  const a = state.assets.find(x => x.id === e.target.value);
+  if (a) loadAsset(a);
+});
+$('search').addEventListener('input', buildCatalogueUI);
+$('lodSeg').addEventListener('click', e => {
+  const lod = e.target.closest('button')?.dataset.lod;
+  if (lod && state.asset && lod !== state.lod) loadAsset(state.asset, lod);
+});
+$('presetSeg').addEventListener('click', e => {
+  const p = e.target.closest('button')?.dataset.preset;
+  if (p) applyPreset(p);
+});
+function applyWireframe(){
+  if (!currentModel) return;
+  currentModel.traverse(o => {
+    const mats = Array.isArray(o.material) ? o.material : (o.material ? [o.material] : []);
+    mats.forEach(m => { if ('wireframe' in m) m.wireframe = state.wireframe; });
+  });
+}
+$('wireToggle').addEventListener('click', e => {
+  state.wireframe = !state.wireframe;
+  e.currentTarget.setAttribute('aria-pressed', String(state.wireframe));
+  applyWireframe();
+});
+$('rotateToggle').addEventListener('click', e => {
+  controls.autoRotate = !controls.autoRotate;
+  e.currentTarget.setAttribute('aria-pressed', String(controls.autoRotate));
+});
+$('gridToggle').addEventListener('click', e => {
+  state.grid = !state.grid;
+  e.currentTarget.setAttribute('aria-pressed', String(state.grid));
+  if (grid) grid.visible = state.grid;
+});
+$('frameBtn').addEventListener('click', () => { if (currentModel) frameCamera(currentBBox); });
+$('panelToggle').addEventListener('click', () => $('panel').classList.toggle('hidden'));
+if (innerWidth <= 760) $('panel').classList.add('hidden');
+/* pause auto-rotate while the user is dragging, resume after */
+let resumeTimer = null;
+controls.addEventListener('start', () => { controls.autoRotate = false; clearTimeout(resumeTimer); });
+controls.addEventListener('end', () => {
+  resumeTimer = setTimeout(() => {
+    controls.autoRotate = $('rotateToggle').getAttribute('aria-pressed') === 'true';
+  }, 2500);
+});
+
+/* ---------------- resize + render loop ---------------- */
+function resize(){
+  const w = stage.clientWidth, h = stage.clientHeight;
+  renderer.setSize(w, h);
+  camera.aspect = w / h;
+  camera.updateProjectionMatrix();
+}
+addEventListener('resize', resize);
+resize();
+
+let frames = 0, fpsTime = performance.now();
+renderer.setAnimationLoop(() => {
+  controls.update();
+  renderer.render(scene, camera);
+  $('stCalls').textContent = fmtNum(renderer.info.render.calls);
+  frames++;
+  const now = performance.now();
+  if (now - fpsTime >= 1000){
+    $('stFps').textContent = String(frames);
+    frames = 0; fpsTime = now;
+  }
+});
+
+/* ---------------- boot ---------------- */
+applyPreset(params.get('preset') in PRESETS ? params.get('preset') : 'daylight');
+const { assets, fromManifest } = await loadManifest();
+state.assets = assets;
+buildCatalogueUI();
+const wanted = params.get('asset');
+const first = assets.find(a => a.id === wanted) || assets[0];
+if (params.get('lod')) state.lod = params.get('lod');
+if (!fromManifest)
+  showStatus('manifest.json not found — showing the built-in catalogue. Models appear after the first CI build.');
+if (first) loadAsset(first, state.lod);
+</script>
+</body>
+</html>
