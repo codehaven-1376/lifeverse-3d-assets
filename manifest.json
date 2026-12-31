@@ -232,7 +232,7 @@
       "tri_budgets": {
         "lod0": 60000,
         "lod1": 20000,
-        "lod2": 6000
+        "lod2": 12000
       },
       "source_forward": "+Z",
       "status": "source",
@@ -260,7 +260,7 @@
       "tri_budgets": {
         "lod0": 60000,
         "lod1": 20000,
-        "lod2": 6000
+        "lod2": 12000
       },
       "source_forward": "+Z",
       "status": "source",
@@ -288,7 +288,7 @@
       "tri_budgets": {
         "lod0": 60000,
         "lod1": 20000,
-        "lod2": 6000
+        "lod2": 12000
       },
       "source_forward": "+Z",
       "status": "source",
@@ -316,7 +316,7 @@
       "tri_budgets": {
         "lod0": 60000,
         "lod1": 20000,
-        "lod2": 6000
+        "lod2": 12000
       },
       "source_forward": "+Z",
       "status": "procedural_placeholder",
@@ -345,7 +345,7 @@
       "tri_budgets": {
         "lod0": 60000,
         "lod1": 20000,
-        "lod2": 6000
+        "lod2": 12000
       },
       "source_forward": "+Z",
       "status": "procedural_placeholder",
@@ -374,7 +374,7 @@
       "tri_budgets": {
         "lod0": 60000,
         "lod1": 20000,
-        "lod2": 6000
+        "lod2": 12000
       },
       "source_forward": "+Z",
       "status": "source",
@@ -402,7 +402,7 @@
       "tri_budgets": {
         "lod0": 60000,
         "lod1": 20000,
-        "lod2": 6000
+        "lod2": 12000
       },
       "source_forward": "+Z",
       "status": "source",
