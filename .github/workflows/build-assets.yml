@@ -1,0 +1,314 @@
+# LIFEVERSE 3D asset pipeline
+# ---------------------------------------------------------------------------
+# Builds every asset in manifest.json (Blender headless -> LOD0/1/2 .glb ->
+# gltfpack compression -> validation), then publishes:
+#   * GitHub Release "v1.0-assets" with lifeverse-assets.zip
+#   * GitHub Pages site: viewer (index.html) + manifest.json + dist/
+#
+# ONE-TIME REPO SETUP (required for the Pages deploy to work):
+#   Settings -> Pages -> "Build and deployment" -> Source: "GitHub Actions".
+#   configure-pages below also tries to enable Pages automatically
+#   (enablement: true), but that only works when the token is allowed to
+#   administer Pages; if the deploy job fails with a Pages 404, set the
+#   source manually once and re-run this workflow.
+#   Settings -> Actions -> General -> Workflow permissions must allow
+#   read/write (the permissions block below requests what is needed).
+# ---------------------------------------------------------------------------
+name: Build LIFEVERSE 3D Assets
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'sources/**'
+      - 'scripts/**'
+      - 'manifest.json'
+      - 'viewer/**'
+      - '.github/workflows/**'
+  workflow_dispatch:
+    inputs:
+      category:
+        description: 'Build only this category (blank = all)'
+        required: false
+        default: ''
+        type: choice
+        options: ['', buildings, vehicles, people, props]
+
+# contents:write  -> create/update the GitHub Release
+# pages:write + id-token:write -> deploy to GitHub Pages (OIDC)
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+# One pipeline at a time; a newer push cancels the older run so the
+# Release / Pages site never get two competing deploys.
+concurrency:
+  group: lifeverse-assets-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Blender: official 4.2 LTS tarball (pinned + cached below).
+  # The apt 'blender' package on ubuntu-latest lags far behind and its
+  # Python/API differs from 4.2, so the official tarball is the reliable
+  # choice; it is self-contained and needs no extra system packages for
+  # headless (--background) work.
+  BLENDER_VERSION: '4.2.8'
+  BLENDER_DIR: ${{ github.workspace }}/.cache/blender
+  # gltfpack (meshoptimizer) pre-built Ubuntu binary, pinned.
+  GLTFPACK_VERSION: 'v0.24'
+  RELEASE_TAG: 'v1.0-assets'
+
+jobs:
+  build:
+    name: Build (${{ matrix.category }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    strategy:
+      fail-fast: false
+      matrix:
+        category: [buildings, vehicles, people, props]
+    steps:
+      - name: Skip categories not requested (manual dispatch)
+        if: >-
+          github.event_name == 'workflow_dispatch' &&
+          inputs.category != '' && inputs.category != matrix.category
+        run: echo "Category ${{ matrix.category }} not requested; remaining steps are gated off."
+
+      - name: Checkout
+        if: >-
+          github.event_name != 'workflow_dispatch' ||
+          inputs.category == '' || inputs.category == matrix.category
+        uses: actions/checkout@v4
+
+      - name: Cache Blender ${{ env.BLENDER_VERSION }}
+        if: >-
+          github.event_name != 'workflow_dispatch' ||
+          inputs.category == '' || inputs.category == matrix.category
+        id: cache-blender
+        uses: actions/cache@v4
+        with:
+          path: ${{ env.BLENDER_DIR }}
+          key: blender-${{ env.BLENDER_VERSION }}-linux-x64
+
+      - name: Install Blender (official 4.2 LTS tarball)
+        if: >-
+          (github.event_name != 'workflow_dispatch' ||
+          inputs.category == '' || inputs.category == matrix.category) &&
+          steps.cache-blender.outputs.cache-hit != 'true'
+        run: |
+          set -euo pipefail
+          mkdir -p "$BLENDER_DIR"
+          url="https://download.blender.org/release/Blender4.2/blender-${BLENDER_VERSION}-linux-x64.tar.xz"
+          echo "Downloading $url"
+          curl -fL --retry 3 -o /tmp/blender.tar.xz "$url"
+          tar -xf /tmp/blender.tar.xz -C "$BLENDER_DIR" --strip-components=1
+          rm -f /tmp/blender.tar.xz
+
+      - name: Install Blender system libraries
+        if: >-
+          github.event_name != 'workflow_dispatch' ||
+          inputs.category == '' || inputs.category == matrix.category
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq libgl1 libegl1 libx11-6 libxi6 libxkbcommon0 libsm6 libxext6 libxrender1 libxfixes3 > /dev/null
+
+      - name: Verify Blender
+        if: >-
+          github.event_name != 'workflow_dispatch' ||
+          inputs.category == '' || inputs.category == matrix.category
+        run: |
+          echo "$BLENDER_DIR" >> "$GITHUB_PATH"
+          "$BLENDER_DIR/blender" --version
+
+      - name: Set up Python
+        if: >-
+          github.event_name != 'workflow_dispatch' ||
+          inputs.category == '' || inputs.category == matrix.category
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          # No pip cache: setup-python's cache needs a requirements file
+          # to key on, and this repo intentionally has none (deps below).
+
+      - name: Install Python dependencies
+        if: >-
+          github.event_name != 'workflow_dispatch' ||
+          inputs.category == '' || inputs.category == matrix.category
+        run: |
+          python -m pip install --upgrade pip
+          pip install numpy Pillow trimesh
+
+      # gltfpack is an optimisation pass only: if the release asset name or
+      # URL ever changes, the build must still succeed with uncompressed
+      # (but valid) GLBs, hence continue-on-error + a guarded compress step.
+      - name: Install gltfpack ${{ env.GLTFPACK_VERSION }}
+        if: >-
+          github.event_name != 'workflow_dispatch' ||
+          inputs.category == '' || inputs.category == matrix.category
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          url="https://github.com/zeux/meshoptimizer/releases/download/${GLTFPACK_VERSION}/gltfpack-ubuntu.zip"
+          echo "Downloading $url"
+          curl -fL --retry 3 -o /tmp/gltfpack.zip "$url"
+          mkdir -p "$HOME/.local/bin"
+          unzip -o /tmp/gltfpack.zip -d "$HOME/.local/bin"
+          chmod +x "$HOME/.local/bin/gltfpack"
+          echo "$HOME/.local/bin" >> "$GITHUB_PATH"
+          "$HOME/.local/bin/gltfpack" -h | head -n 3 || true
+
+      - name: Fetch source assets (${{ matrix.category }})
+        if: >-
+          github.event_name != 'workflow_dispatch' ||
+          inputs.category == '' || inputs.category == matrix.category
+        run: python scripts/fetch_sources.py --category "${{ matrix.category }}"
+
+      - name: Process assets in Blender (${{ matrix.category }})
+        if: >-
+          github.event_name != 'workflow_dispatch' ||
+          inputs.category == '' || inputs.category == matrix.category
+        run: >-
+          blender --background --python scripts/blender_process.py --
+          --manifest manifest.json
+          --category "${{ matrix.category }}"
+          --out dist
+
+      # -cc = meshopt compression (viewer loads it via MeshoptDecoder).
+      # -kn keeps named nodes (doors, wheels, bones etc. stay addressable).
+      # Each file is compressed to a temp file first and only replaces the
+      # original on success, so a gltfpack failure can never corrupt a GLB.
+      - name: Compress GLBs with gltfpack
+        if: >-
+          github.event_name != 'workflow_dispatch' ||
+          inputs.category == '' || inputs.category == matrix.category
+        continue-on-error: true
+        run: |
+          set -uo pipefail
+          if ! command -v gltfpack >/dev/null 2>&1; then
+            echo "::warning::gltfpack unavailable - shipping uncompressed GLBs"
+            exit 0
+          fi
+          shopt -s nullglob globstar
+          count=0
+          for glb in dist/**/*.glb; do
+            tmp="${glb%.glb}.packed.glb"
+            if gltfpack -i "$glb" -o "$tmp" -cc -kn; then
+              mv "$tmp" "$glb"
+              count=$((count + 1))
+            else
+              echo "::warning::gltfpack failed for $glb - keeping original"
+              rm -f "$tmp"
+            fi
+          done
+          echo "Compressed $count GLB(s)"
+
+      - name: Validate GLBs
+        if: >-
+          github.event_name != 'workflow_dispatch' ||
+          inputs.category == '' || inputs.category == matrix.category
+        # Validate only this matrix category against manifest budgets/nodes.
+        run: python scripts/validate_glb.py --manifest manifest.json --dist dist --category "${{ matrix.category }}"
+
+      - name: Upload category artifact
+        if: >-
+          github.event_name != 'workflow_dispatch' ||
+          inputs.category == '' || inputs.category == matrix.category
+        uses: actions/upload-artifact@v4
+        with:
+          name: dist-${{ matrix.category }}
+          path: dist/
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Publish release + Pages site
+    needs: build
+    # A single-category manual dispatch is a test build only: publishing it
+    # would replace the full Release/Pages dist/ with one category.
+    if: github.event_name != 'workflow_dispatch' || inputs.category == ''
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Download all category artifacts
+        uses: actions/download-artifact@v4
+        with:
+          pattern: dist-*
+          path: artifacts
+          merge-multiple: false
+
+      # Merge dist-buildings/, dist-vehicles/, ... into one dist/ tree:
+      #   dist/<asset-id>/lod0.glb ...  dist/previews/<id>.png  dist/hdri/*.hdr
+      - name: Merge dist/
+        run: |
+          set -euo pipefail
+          mkdir -p dist
+          for dir in artifacts/dist-*/; do
+            [ -d "$dir" ] || continue
+            echo "Merging $dir"
+            cp -a "$dir/." dist/
+          done
+          echo "--- dist/ contents ---"
+          find dist -type f | sort | head -n 200
+          echo "Total files: $(find dist -type f | wc -l)"
+          du -sh dist
+
+      # Pages layout the viewer expects (all at the site root):
+      #   index.html  manifest.json  dist/...
+      - name: Assemble Pages site
+        run: |
+          set -euo pipefail
+          mkdir -p site
+          cp viewer/index.html site/index.html
+          cp manifest.json site/manifest.json
+          cp -a dist site/dist
+          # Prevent Jekyll from touching the output.
+          touch site/.nojekyll
+          du -sh site
+
+      - name: Zip release bundle
+        run: |
+          set -euo pipefail
+          zip -r lifeverse-assets.zip dist manifest.json viewer/index.html -x '*.packed.glb'
+          ls -lh lifeverse-assets.zip
+
+      # Creates the release on first run, updates its assets afterwards
+      # (same tag every time, so download links stay stable).
+      - name: Publish / update GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ env.RELEASE_TAG }}
+          name: LIFEVERSE 3D Assets (${{ env.RELEASE_TAG }})
+          body: |
+            Auto-built LIFEVERSE 3D assets (LOD0/LOD1/LOD2 `.glb`, previews, HDRI).
+
+            * Viewer: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+            * Bundle: `lifeverse-assets.zip` (dist/ + manifest.json + viewer)
+            * Built from commit ${{ github.sha }}
+
+            Licenses: CC0 / CC-BY only — see README.md and manifest.json for per-asset credits.
+          files: lifeverse-assets.zip
+          fail_on_unmatched_files: true
+
+      # enablement: true asks GitHub to turn Pages on (source: GitHub
+      # Actions) if it is not already. If your org/token forbids that,
+      # set Settings -> Pages -> Source = "GitHub Actions" once manually.
+      - name: Configure GitHub Pages
+        uses: actions/configure-pages@v5
+        with:
+          enablement: true
+
+      - name: Upload Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
